@@ -1,7 +1,6 @@
 import { existsSync } from "fs";
 import { join } from "path";
 import { serverQueries } from "../../db";
-import { getActiveContainer } from "../../docker";
 import type {
   FormattedStats,
   GameAdapter,
@@ -172,16 +171,6 @@ export async function createMinecraftAdapter(serverId: string): Promise<Minecraf
   const dataPath = getServerDataPath(serverId);
   if (!dataPath) return null;
   return new MinecraftAdapter(serverId, dataPath);
-}
-
-/**
- * Create a MinecraftAdapter for the currently active (running) server.
- * Returns null if no server is running.
- */
-export async function createActiveMinecraftAdapter(): Promise<MinecraftAdapter | null> {
-  const active = await getActiveContainer();
-  if (!active) return null;
-  return createMinecraftAdapter(active.name);
 }
 
 // Register for auto-discovery

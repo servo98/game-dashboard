@@ -205,7 +205,7 @@ describe("POST /", () => {
     expect((await res.json()).error).toMatch(/Missing required fields/);
   });
 
-  it("allows same port on different servers (only one runs at a time)", async () => {
+  it("allows same port on different servers (the port is only checked at start)", async () => {
     mockServerGetAll.mockReturnValue([server]); // minecraft uses port 25565
     const res = await servers.request("/", {
       method: "POST",

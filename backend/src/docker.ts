@@ -25,15 +25,6 @@ async function listGameContainers() {
   );
 }
 
-/** Return the first currently running game container (if any).
- * Back-compat helper for callers that only need "some" running server. */
-export async function getActiveContainer(): Promise<{ id: string; name: string } | null> {
-  const game = await listGameContainers();
-  if (game.length === 0) return null;
-  const serverId = game[0].Names[0].replace(`/${CONTAINER_PREFIX}`, "");
-  return { id: game[0].Id, name: serverId };
-}
-
 /**
  * Memoria de trabajo de un contenedor: lo que ocupa de verdad, sin page cache.
  *

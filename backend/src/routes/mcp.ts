@@ -133,7 +133,9 @@ function createMcpServer(mcpToken: McpToken | null, adminMode: boolean) {
     server_id: z
       .string()
       .optional()
-      .describe("Server ID to query (e.g. 'minecraft'). Defaults to the currently running server."),
+      .describe(
+        "Server ID to query (e.g. 'minecraft'). Optional only when exactly one server is running; with several running, pass it.",
+      ),
   };
 
   // ─── Tools ──────────────────────────────────────────────────────────────
@@ -412,7 +414,7 @@ function createMcpServer(mcpToken: McpToken | null, adminMode: boolean) {
     // Admin-only: start a server (full orchestration, igual que el dashboard)
     server.tool(
       "start_server",
-      "Start a game server (admin only). Applies image/version auto-selection, records session, starts crash + joinable watchers. Stops any other running server first.",
+      "Start a game server (admin only). Applies image/version auto-selection, records session, starts crash + joinable watchers. Other running servers keep running; it refuses if one of them uses the same port or the RAM cap would be exceeded.",
       {
         server_id: z.string().describe("Server ID to start (e.g. 'minecraft')."),
       },

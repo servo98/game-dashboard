@@ -14,7 +14,7 @@ type PanelSettings = {
 
 export const data = new SlashCommandBuilder()
   .setName("ip")
-  .setDescription("Show the connect address for the active game server");
+  .setDescription("Show the connect address of every running game server");
 
 /** Tipos cuyo cliente es el propio juego (Minecraft, Valheim): la dirección va sin esquema. */
 const GAME_CLIENT_TYPES = new Set(["sandbox", "survival"]);
@@ -54,9 +54,10 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     }
 
     const servers = (await serversRes.json()) as ServerInfo[];
-    const active = servers.find((s) => s.status === "running");
+    // Pueden correr varios a la vez: se listan todos, no solo el primero.
+    const running = servers.filter((s) => s.status === "running");
 
-    if (!active) {
+    if (running.length === 0) {
       await interaction.editReply({
         embeds: [
           new EmbedBuilder()
@@ -72,16 +73,16 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       ? ((await settingsRes.json()) as PanelSettings)
       : { host_domain: "aypapol.com" };
 
-    const address = connectAddress(active.game_type, active.port, settings.host_domain);
-
     await interaction.editReply({
-      embeds: [
+      embeds: running.slice(0, 10).map((server) =>
         new EmbedBuilder()
           .setColor(0x22c55e)
-          .setTitle(active.name)
-          .setDescription(`\`\`\`\n${address}\n\`\`\``)
-          .setFooter({ text: `Port ${active.port}` }),
-      ],
+          .setTitle(server.name)
+          .setDescription(
+            `\`\`\`\n${connectAddress(server.game_type, server.port, settings.host_domain)}\n\`\`\``,
+          )
+          .setFooter({ text: `Port ${server.port}` }),
+      ),
     });
   } catch {
     await interaction.editReply({
