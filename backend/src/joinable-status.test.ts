@@ -152,13 +152,16 @@ describe("beginLogWatching — margen para imágenes desconocidas", () => {
  * backend dejaba en "En marcha" a los contenedores que ya estaban sirviendo.
  */
 describe("reconcileJoinableOnBoot", () => {
+  // Como en Docker real: `id` es el hash del contenedor y `name` el id del servidor.
+  const DOCKER_ID = "4f3c2b1a9e8d".padEnd(64, "0");
+
   beforeEach(() => {
     vi.clearAllMocks();
     for (const id of ["app", "mc", "otro"]) clearJoinable(id);
   });
 
   it("da por listo lo que ya corría con una imagen sin patrón conocido", async () => {
-    mockGetRunningGameServers.mockResolvedValue([{ id: "app", name: "app", memoryBytes: 0 }]);
+    mockGetRunningGameServers.mockResolvedValue([{ id: DOCKER_ID, name: "app", memoryBytes: 0 }]);
     mockServerGetAll.mockReturnValue([
       { id: "app", docker_image: "ghcr.io/servo98/reelsgame:latest" },
     ]);
@@ -168,7 +171,7 @@ describe("reconcileJoinableOnBoot", () => {
   });
 
   it("no adivina con Minecraft: su línea de log ya se perdió", async () => {
-    mockGetRunningGameServers.mockResolvedValue([{ id: "mc", name: "mc", memoryBytes: 0 }]);
+    mockGetRunningGameServers.mockResolvedValue([{ id: DOCKER_ID, name: "mc", memoryBytes: 0 }]);
     mockServerGetAll.mockReturnValue([{ id: "mc", docker_image: "itzg/minecraft-server:java21" }]);
 
     await reconcileJoinableOnBoot();
@@ -177,7 +180,7 @@ describe("reconcileJoinableOnBoot", () => {
 
   it("no pisa un estado que ya se conoce", async () => {
     setStarting("app");
-    mockGetRunningGameServers.mockResolvedValue([{ id: "app", name: "app", memoryBytes: 0 }]);
+    mockGetRunningGameServers.mockResolvedValue([{ id: DOCKER_ID, name: "app", memoryBytes: 0 }]);
     mockServerGetAll.mockReturnValue([
       { id: "app", docker_image: "ghcr.io/servo98/reelsgame:latest" },
     ]);
@@ -187,7 +190,7 @@ describe("reconcileJoinableOnBoot", () => {
   });
 
   it("ignora contenedores que no están en el panel", async () => {
-    mockGetRunningGameServers.mockResolvedValue([{ id: "otro", name: "otro", memoryBytes: 0 }]);
+    mockGetRunningGameServers.mockResolvedValue([{ id: DOCKER_ID, name: "otro", memoryBytes: 0 }]);
     mockServerGetAll.mockReturnValue([]);
 
     await reconcileJoinableOnBoot();

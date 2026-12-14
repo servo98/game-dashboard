@@ -147,11 +147,12 @@ export async function reconcileJoinableOnBoot(): Promise<void> {
     if (running.length === 0) return;
 
     const byId = new Map(serverQueries.getAll.all().map((s) => [s.id, s]));
-    for (const container of running) {
-      if (statusMap.has(container.id)) continue;
-      const server = byId.get(container.id);
+    // `name` es el id del servidor; `id` es el id de Docker del contenedor.
+    for (const { name: serverId } of running) {
+      if (statusMap.has(serverId)) continue;
+      const server = byId.get(serverId);
       if (!server || hasReadyPattern(server.docker_image)) continue;
-      statusMap.set(container.id, "joinable");
+      statusMap.set(serverId, "joinable");
     }
   } catch (err) {
     // Sin reconciliación las tarjetas se ven "En marcha": peor, pero no roto.

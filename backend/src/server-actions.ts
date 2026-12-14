@@ -559,7 +559,7 @@ export function createServer(input: CreateServerInput): ActionResult<CreatedServ
 
 /** Servidores que ya están corriendo y ocupan un puerto dado. */
 export async function runningOnPort(port: number, exceptId?: string): Promise<string[]> {
-  const runningIds = new Set((await getRunningGameServers()).map((c) => c.id));
+  const runningIds = new Set((await getRunningGameServers()).map((c) => c.name));
   return serverQueries.getAll
     .all()
     .filter((s) => s.port === port && s.id !== exceptId && runningIds.has(s.id))

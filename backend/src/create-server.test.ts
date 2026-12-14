@@ -201,7 +201,10 @@ describe("runningOnPort", () => {
       { id: "minecraft", port: 25565 },
       { id: "minecraft-cabin", port: 25565 },
     ]);
-    mockGetRunningGameServers.mockResolvedValue([{ id: "minecraft", name: "mc", memoryBytes: 0 }]);
+    // Como en Docker real: `id` es el hash del contenedor y `name` el id del servidor.
+    mockGetRunningGameServers.mockResolvedValue([
+      { id: "9b1d6c0e4a7f".padEnd(64, "0"), name: "minecraft", memoryBytes: 0 },
+    ]);
     expect(await runningOnPort(25565)).toEqual(["minecraft"]);
   });
 
