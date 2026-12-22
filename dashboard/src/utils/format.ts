@@ -1,24 +1,40 @@
-const SUBDOMAIN_MAP: Record<string, string> = {
-  "25565": "mc",
-  "30000": "rolcito",
-  "8080": "desglosador3000",
+/**
+ * Subdominios por puerto. `web` marca los que nginx sirve por HTTPS; `mc` es
+ * solo un nombre para el cliente de Minecraft.
+ */
+const SUBDOMAIN_MAP: Record<string, { sub: string; web: boolean }> = {
+  "25565": { sub: "mc", web: false },
+  "30000": { sub: "rolcito", web: true },
+  "8080": { sub: "desglosador3000", web: true },
 };
-
-/** Tipos cuyo cliente es el propio juego (Minecraft, Valheim): la dirección va sin esquema. */
-const GAME_CLIENT_TYPES = new Set(["sandbox", "survival"]);
 
 /**
  * Dirección con la que se entra a un servidor. El subdominio se decide por
  * puerto, no por juego: dos servidores del mismo juego en puertos distintos
- * necesitan direcciones distintas. Todo lo que se abre en el navegador (tools,
- * tabletop, other…) va con `https://`, sin excepción: así el navegador no
- * prueba http al pegar la dirección.
+ * necesitan direcciones distintas.
+ *
+ * Lo que se abre en el navegador lleva su esquema, para que al pegar la
+ * dirección no haya que adivinarlo. Fuera de los subdominios, el esquema es el
+ * que el backend vio contestar en el puerto (`web_scheme`): no se supone https,
+ * porque una app que sirve HTTP plano daba error de SSL al abrirla.
  */
-export function connectAddress(port: number, hostDomain: string, gameType?: string): string {
-  const sub = SUBDOMAIN_MAP[String(port)];
-  const address = sub ? `${sub}.${hostDomain}` : `${hostDomain}:${port}`;
-  if (gameType && !GAME_CLIENT_TYPES.has(gameType)) return `https://${address}`;
-  return address;
+export function connectAddress(
+  port: number,
+  hostDomain: string,
+  webScheme?: "https" | "http" | null,
+): string {
+  const mapped = SUBDOMAIN_MAP[String(port)];
+  if (mapped) {
+    const address = `${mapped.sub}.${hostDomain}`;
+    return mapped.web ? `https://${address}` : address;
+  }
+  const address = `${hostDomain}:${port}`;
+  return webScheme ? `${webScheme}://${address}` : address;
+}
+
+/** Si la dirección es de las que se abren en el navegador. */
+export function isWebAddress(address: string): boolean {
+  return /^https?:\/\//.test(address);
 }
 
 export function formatDuration(seconds: number): string {

@@ -18,6 +18,7 @@ import {
   watchContainer,
 } from "./docker";
 import { beginLogWatching, stopJoinableWatcher } from "./joinable-status";
+import { clearWebScheme } from "./web-scheme";
 
 // ─── Result type ────────────────────────────────────────────────────────────
 // Devuelve un resultado tipado para que el MCP lo mapee a successResult/errorResult
@@ -194,6 +195,10 @@ export async function startServer(
 
     // Observa los logs buscando la línea "Done" para detectar cuándo el servidor es joinable
     beginLogWatching(server.id, image);
+
+    // Lo que hablaba el puerto en el arranque anterior ya no vale: una imagen
+    // nueva puede haber pasado de HTTP a HTTPS.
+    clearWebScheme(server.id);
 
     // Observa paradas inesperadas (caídas)
     const serverName = server.name;

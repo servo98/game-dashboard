@@ -112,6 +112,49 @@ describe("ServerCard", () => {
     expect(screen.getByText("mc.example.com")).toBeInTheDocument();
   });
 
+  /**
+   * REGRESIÓN: una app que sirve HTTP plano se anunciaba con https:// y el
+   * botón de abrir llevaba a un error de SSL. El esquema es el que contestó
+   * el puerto, no uno supuesto por el tipo de juego.
+   */
+  it("abre con http:// una web que sirve HTTP plano", () => {
+    const web: GameServer = {
+      ...runningServer,
+      id: "rts",
+      game_type: "strategy",
+      port: 8620,
+      web_scheme: "http",
+    };
+    render(<ServerCard server={web} {...defaultProps} isActive />);
+    expect(screen.getByText("http://example.com:8620")).toBeInTheDocument();
+    expect(screen.getByTitle("Abrir en una pestaña nueva")).toHaveAttribute(
+      "href",
+      "http://example.com:8620",
+    );
+  });
+
+  it("abre con https:// una web que sirve HTTPS", () => {
+    const web: GameServer = { ...runningServer, id: "doblaje", port: 3400, web_scheme: "https" };
+    render(<ServerCard server={web} {...defaultProps} isActive />);
+    expect(screen.getByTitle("Abrir en una pestaña nueva")).toHaveAttribute(
+      "href",
+      "https://example.com:3400",
+    );
+  });
+
+  it("no ofrece abrir en el navegador lo que no contesta como web", () => {
+    const game: GameServer = {
+      ...runningServer,
+      id: "decomiso",
+      game_type: "other",
+      port: 7777,
+      web_scheme: null,
+    };
+    render(<ServerCard server={game} {...defaultProps} isActive />);
+    expect(screen.getByText("example.com:7777")).toBeInTheDocument();
+    expect(screen.queryByTitle("Abrir en una pestaña nueva")).not.toBeInTheDocument();
+  });
+
   it("renders edit config button when stopped", () => {
     render(<ServerCard server={stoppedServer} {...defaultProps} />);
     const configBtn = screen.getByTitle("Configuración");

@@ -82,6 +82,12 @@ vi.mock("./joinable-status", () => ({
   getJoinableStatus: vi.fn(() => null),
 }));
 
+// ─── Mock web-scheme ──────────────────────────────────────────────────────────
+const mockClearWebScheme = vi.fn();
+vi.mock("./web-scheme", () => ({
+  clearWebScheme: (...args: unknown[]) => mockClearWebScheme(...args),
+}));
+
 const { startServer, stopServer, updateServerConfig, restartServer } = await import(
   "./server-actions"
 );
@@ -200,6 +206,11 @@ describe("startServer", () => {
     expect(mockSessionStart).toHaveBeenCalledTimes(1);
     expect(mockSessionStart).toHaveBeenCalledWith("minecraft", expect.any(Number));
     expect(mockWatchContainer).toHaveBeenCalledWith("minecraft", expect.any(Function));
+  });
+
+  it("F1b: success → olvida qué hablaba el puerto en el arranque anterior", async () => {
+    await start({});
+    expect(mockClearWebScheme).toHaveBeenCalledWith("minecraft");
   });
 
   it("F2: another server running on a different port → starts WITHOUT stopping it", async () => {

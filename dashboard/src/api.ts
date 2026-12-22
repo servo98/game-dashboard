@@ -10,6 +10,8 @@ export type GameServer = {
   port: number;
   status: ServerStatus;
   joinable?: "starting" | "joinable" | null;
+  /** Qué habla su puerto mientras corre; null si no es algo que se abra en el navegador. */
+  web_scheme?: "https" | "http" | null;
   /** Estado de la versión instalada. Solo Valheim lo reporta; null en el resto. */
   update_state?: "up-to-date" | "update-pending" | "update-failed" | "unknown" | null;
   banner_path?: string | null;

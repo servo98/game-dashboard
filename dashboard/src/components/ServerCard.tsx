@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import type { BackupRecord, GameServer, ServerSessionRecord } from "../api";
 import { api } from "../api";
-import { connectAddress, formatDuration, formatSize } from "../utils/format";
+import { connectAddress, formatDuration, formatSize, isWebAddress } from "../utils/format";
 import {
   CheckIcon,
   CopyIcon,
@@ -113,7 +113,7 @@ export default memo(function ServerCard({
   const isRunning = server.status === "running";
   const effectiveStatus = isRunning && server.joinable ? server.joinable : server.status;
   const status = STATUS[effectiveStatus] ?? STATUS.stopped;
-  const address = connectAddress(server.port, hostDomain, server.game_type);
+  const address = connectAddress(server.port, hostDomain, server.web_scheme);
   const updateWarning = server.update_state ? UPDATE_WARNING[server.update_state] : undefined;
 
   function handleCopy() {
@@ -302,7 +302,7 @@ export default memo(function ServerCard({
               {copied ? "Copiado" : "Copiar"}
             </Button>
             {/* Solo las webs se abren en el navegador; una dirección de juego no */}
-            {address.startsWith("https://") && (
+            {isWebAddress(address) && (
               <ButtonLink
                 tone="ghost"
                 size="sm"

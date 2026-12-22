@@ -132,6 +132,13 @@ vi.mock("../server-cleanup", () => ({
   removeOrphans: vi.fn(),
 }));
 
+// La sonda del puerto tiene sus pruebas (web-scheme.test.ts); aquí no debe salir a la red.
+const mockResolveWebScheme = vi.fn();
+vi.mock("../web-scheme", () => ({
+  resolveWebScheme: (...args: unknown[]) => mockResolveWebScheme(...args),
+  clearWebScheme: vi.fn(),
+}));
+
 const { default: servers } = await import("./servers");
 
 const session = makeSession();
@@ -164,6 +171,34 @@ describe("GET /", () => {
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([]);
+  });
+
+  it("reports what the port of a running server speaks", async () => {
+    mockSessionGet.mockReturnValue(session);
+    const web = makeServer({ id: "rts", port: 8620, docker_image: "ghcr.io/x/rts:latest" });
+    mockServerGetAll.mockReturnValue([web]);
+    mockGetContainerStatus.mockResolvedValue("running");
+    mockResolveWebScheme.mockResolvedValue("http");
+
+    const res = await servers.request("/", {
+      headers: { cookie: "panel_session=valid-token" },
+    });
+    const body = await res.json();
+    expect(body[0].web_scheme).toBe("http");
+    expect(mockResolveWebScheme).toHaveBeenCalledWith("rts", 8620, "ghcr.io/x/rts:latest");
+  });
+
+  it("does not probe the port of a stopped server", async () => {
+    mockSessionGet.mockReturnValue(session);
+    mockServerGetAll.mockReturnValue([server]);
+    mockGetContainerStatus.mockResolvedValue("stopped");
+
+    const res = await servers.request("/", {
+      headers: { cookie: "panel_session=valid-token" },
+    });
+    const body = await res.json();
+    expect(body[0].web_scheme).toBeNull();
+    expect(mockResolveWebScheme).not.toHaveBeenCalled();
   });
 });
 

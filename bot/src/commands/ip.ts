@@ -6,6 +6,8 @@ type ServerInfo = {
   game_type: string;
   port: number;
   status: "running" | "stopped" | "missing";
+  /** Qué habla su puerto mientras corre; null si no es algo que se abra en el navegador. */
+  web_scheme?: "https" | "http" | null;
 };
 
 type PanelSettings = {
@@ -16,16 +18,33 @@ export const data = new SlashCommandBuilder()
   .setName("ip")
   .setDescription("Show the connect address of every running game server");
 
-/** Tipos cuyo cliente es el propio juego (Minecraft, Valheim): la dirección va sin esquema. */
-const GAME_CLIENT_TYPES = new Set(["sandbox", "survival"]);
+/**
+ * Subdominios por puerto, igual que en el dashboard (utils/format.ts). `web`
+ * marca los que nginx sirve por HTTPS; `mc` es solo un nombre para el cliente.
+ */
+const SUBDOMAIN_MAP: Record<string, { sub: string; web: boolean }> = {
+  "25565": { sub: "mc", web: false },
+  "30000": { sub: "rolcito", web: true },
+  "8080": { sub: "desglosador3000", web: true },
+};
 
-export function connectAddress(gameType: string, port: number, domain: string): string {
-  if (gameType === "sandbox" && port === 25565) {
-    return `mc.${domain}`;
+/**
+ * Dirección para entrar a un servidor. Fuera de los subdominios, el esquema es
+ * el que el backend vio contestar en el puerto: no se supone https, porque una
+ * app que sirve HTTP plano daba error de SSL al abrirla.
+ */
+export function connectAddress(
+  port: number,
+  domain: string,
+  webScheme?: "https" | "http" | null,
+): string {
+  const mapped = SUBDOMAIN_MAP[String(port)];
+  if (mapped) {
+    const address = `${mapped.sub}.${domain}`;
+    return mapped.web ? `https://${address}` : address;
   }
-  // Todo lo que se abre en el navegador va con https://, sin excepción (igual que el dashboard).
-  if (!GAME_CLIENT_TYPES.has(gameType)) return `https://${domain}:${port}`;
-  return `${domain}:${port}`;
+  const address = `${domain}:${port}`;
+  return webScheme ? `${webScheme}://${address}` : address;
 }
 
 export async function execute(interaction: ChatInputCommandInteraction) {
@@ -79,7 +98,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
           .setColor(0x22c55e)
           .setTitle(server.name)
           .setDescription(
-            `\`\`\`\n${connectAddress(server.game_type, server.port, settings.host_domain)}\n\`\`\``,
+            `\`\`\`\n${connectAddress(server.port, settings.host_domain, server.web_scheme)}\n\`\`\``,
           )
           .setFooter({ text: `Port ${server.port}` }),
       ),

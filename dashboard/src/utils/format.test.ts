@@ -1,35 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { connectAddress, formatDuration, formatLine, formatSize } from "./format";
+import { connectAddress, formatDuration, formatLine, formatSize, isWebAddress } from "./format";
 
 describe("connectAddress", () => {
-  it("returns mc.domain for port 25565", () => {
+  it("returns mc.domain for port 25565, without scheme", () => {
     expect(connectAddress(25565, "aypapol.com")).toBe("mc.aypapol.com");
   });
 
-  it("returns rolcito.domain for port 30000", () => {
-    expect(connectAddress(30000, "aypapol.com")).toBe("rolcito.aypapol.com");
+  it("returns the https subdomain for the ports nginx serves", () => {
+    expect(connectAddress(30000, "aypapol.com")).toBe("https://rolcito.aypapol.com");
+    expect(connectAddress(8080, "aypapol.com")).toBe("https://desglosador3000.aypapol.com");
   });
 
-  it("returns desglosador3000.domain for port 8080", () => {
-    expect(connectAddress(8080, "aypapol.com")).toBe("desglosador3000.aypapol.com");
-  });
-
-  it("returns domain:port for unmapped ports", () => {
+  it("returns domain:port when the port does not answer as web", () => {
     expect(connectAddress(27015, "aypapol.com")).toBe("aypapol.com:27015");
+    expect(connectAddress(2456, "aypapol.com", null)).toBe("aypapol.com:2456");
   });
 
-  it("keeps game-client types without scheme", () => {
-    expect(connectAddress(25565, "aypapol.com", "sandbox")).toBe("mc.aypapol.com");
-    expect(connectAddress(2456, "aypapol.com", "survival")).toBe("aypapol.com:2456");
+  it("uses the scheme the port actually speaks", () => {
+    expect(connectAddress(8620, "aypapol.com", "http")).toBe("http://aypapol.com:8620");
+    expect(connectAddress(3400, "aypapol.com", "https")).toBe("https://aypapol.com:3400");
   });
 
-  it("prefixes https:// for anything opened in a browser", () => {
-    expect(connectAddress(3400, "aypapol.com", "tools")).toBe("https://aypapol.com:3400");
-    expect(connectAddress(8787, "aypapol.com", "other")).toBe("https://aypapol.com:8787");
-    expect(connectAddress(30000, "aypapol.com", "tabletop")).toBe("https://rolcito.aypapol.com");
-    expect(connectAddress(8080, "aypapol.com", "tools")).toBe(
-      "https://desglosador3000.aypapol.com",
-    );
+  it("keeps the subdomain whatever the port answered", () => {
+    expect(connectAddress(25565, "aypapol.com", "http")).toBe("mc.aypapol.com");
+    expect(connectAddress(30000, "aypapol.com", null)).toBe("https://rolcito.aypapol.com");
+  });
+});
+
+describe("isWebAddress", () => {
+  it("is true for http and https addresses", () => {
+    expect(isWebAddress("http://aypapol.com:8620")).toBe(true);
+    expect(isWebAddress("https://rolcito.aypapol.com")).toBe(true);
+  });
+
+  it("is false for game addresses", () => {
+    expect(isWebAddress("mc.aypapol.com")).toBe(false);
+    expect(isWebAddress("aypapol.com:2456")).toBe(false);
   });
 });
 

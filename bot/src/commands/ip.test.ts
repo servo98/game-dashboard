@@ -2,24 +2,23 @@ import { describe, expect, it } from "vitest";
 import { connectAddress } from "./ip";
 
 describe("connectAddress", () => {
-  it("returns mc.domain for sandbox on port 25565", () => {
-    expect(connectAddress("sandbox", 25565, "aypapol.com")).toBe("mc.aypapol.com");
+  it("returns mc.domain for port 25565, without scheme", () => {
+    expect(connectAddress(25565, "aypapol.com")).toBe("mc.aypapol.com");
+    expect(connectAddress(25565, "custom.net")).toBe("mc.custom.net");
   });
 
-  it("returns domain:port for game-client types", () => {
-    expect(connectAddress("survival", 2456, "aypapol.com")).toBe("aypapol.com:2456");
+  it("returns the https subdomain for the ports nginx serves", () => {
+    expect(connectAddress(30000, "aypapol.com")).toBe("https://rolcito.aypapol.com");
+    expect(connectAddress(8080, "aypapol.com")).toBe("https://desglosador3000.aypapol.com");
   });
 
-  it("prefixes https:// for web apps", () => {
-    expect(connectAddress("tools", 3400, "aypapol.com")).toBe("https://aypapol.com:3400");
-    expect(connectAddress("other", 8787, "aypapol.com")).toBe("https://aypapol.com:8787");
+  it("returns domain:port when the port does not answer as web", () => {
+    expect(connectAddress(2456, "aypapol.com")).toBe("aypapol.com:2456");
+    expect(connectAddress(19132, "example.com", null)).toBe("example.com:19132");
   });
 
-  it("returns domain:port for sandbox on non-standard port", () => {
-    expect(connectAddress("sandbox", 19132, "example.com")).toBe("example.com:19132");
-  });
-
-  it("works with custom domains", () => {
-    expect(connectAddress("sandbox", 25565, "custom.net")).toBe("mc.custom.net");
+  it("uses the scheme the port actually speaks", () => {
+    expect(connectAddress(8620, "aypapol.com", "http")).toBe("http://aypapol.com:8620");
+    expect(connectAddress(3400, "aypapol.com", "https")).toBe("https://aypapol.com:3400");
   });
 });

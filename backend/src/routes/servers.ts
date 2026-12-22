@@ -35,6 +35,7 @@ import {
 } from "../middleware/auth";
 import { createServer, forceUpdateServer, startServer, stopServer } from "../server-actions";
 import { deleteServer, findOrphans, removeOrphans } from "../server-cleanup";
+import { resolveWebScheme } from "../web-scheme";
 
 const servers = new Hono<{
   Variables: { session: Session; isBotRequest?: boolean; role?: string; discordId?: string };
@@ -197,6 +198,10 @@ servers.get("/", requireAuthOrBotKey, requireApproved, async (c) => {
         port: row.port,
         status,
         joinable: status === "running" ? getJoinableStatus(row.id) : null,
+        // Qué habla su puerto (https, http o nada web): con esto se arma la
+        // dirección, en vez de suponer https por el tipo de juego.
+        web_scheme:
+          status === "running" ? await resolveWebScheme(row.id, row.port, row.docker_image) : null,
         // Solo Valheim sabe decir su versión: el resto de imágenes no dejan
         // rastro legible de qué build tienen instalada.
         update_state: isValheimImage(row.docker_image)
