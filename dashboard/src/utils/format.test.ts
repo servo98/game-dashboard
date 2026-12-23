@@ -9,6 +9,7 @@ describe("connectAddress", () => {
   it("returns the https subdomain for the ports nginx serves", () => {
     expect(connectAddress(30000, "aypapol.com")).toBe("https://rolcito.aypapol.com");
     expect(connectAddress(8080, "aypapol.com")).toBe("https://desglosador3000.aypapol.com");
+    expect(connectAddress(8790, "aypapol.com")).toBe("https://outwave.aypapol.com");
   });
 
   it("returns domain:port when the port does not answer as web", () => {

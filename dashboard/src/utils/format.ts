@@ -6,6 +6,7 @@ const SUBDOMAIN_MAP: Record<string, { sub: string; web: boolean }> = {
   "25565": { sub: "mc", web: false },
   "30000": { sub: "rolcito", web: true },
   "8080": { sub: "desglosador3000", web: true },
+  "8790": { sub: "outwave", web: true },
 };
 
 /**
